@@ -37,7 +37,8 @@ function waitFor(p, re) {
   return new Promise((res, rej) => {
     const t = setTimeout(() => rej(new Error("timeout waiting for " + re)), 60_000);
     const on = (d) => {
-      if (re.test(String(d))) {
+      // CI=1 makes Vite colour its banner ("\x1b[1mLocal\x1b[22m:"), so strip ANSI first.
+      if (re.test(String(d).replace(/\x1b\[[0-9;]*m/g, ""))) {
         clearTimeout(t);
         res();
       }
