@@ -7,8 +7,29 @@ disposable index. Running a flow produces knowledge: agent and write-note
 nodes create `.md` files that immediately appear in backlinks and search,
 and every run is logged to `runs/<flow>/<timestamp>.md`.
 
-**Phase 1** (milestones 1–8): Complete and tested.
-**Phase 1.5** (plugin system): Infrastructure in place—WASM host, plugin loader, guest API, IPC bridge.
+[![nexus CI](https://github.com/Ariehant/Radxa/actions/workflows/nexus.yml/badge.svg?branch=main)](https://github.com/Ariehant/Radxa/actions/workflows/nexus.yml)
+
+## Status
+
+| Phase / milestone | Scope | Status | Verified by |
+|---|---|---|---|
+| M1 | Tauri 2 + React skeleton, vault open/create, file tree, CodeMirror viewer | ✅ Done | e2e |
+| M2 | SQLite index, background worker, debounced watcher, backlinks | ✅ Done | Rust tests + e2e |
+| M3 | TipTap ⇄ CodeMirror editing, atomic save, git auto-commit | ✅ Done | Vitest roundtrip + Rust tests + e2e |
+| M4 | Flow canvas, typed ports, blocked incompatible edges | ✅ Done | Rust tests + e2e |
+| M5 | Table + Hybrid views over the same flow state | ✅ Done | e2e |
+| M6 | DAG execution, caching, agent nodes with vault tools, Ollama, run logs | ✅ Done | Rust tests (incl. fake-Ollama wire test) + e2e |
+| M7 | Polish: settings, themes, error boundaries, LOD canvas, perf targets | ✅ Done | e2e + 10k-file perf tests |
+| M8 | Registries replace hard-coded dispatch, plugin manifest schema | ✅ Done | Rust registry + manifest tests |
+| **Phase 1** | Milestones 1–8 | ✅ **Complete** | CI on Ubuntu 24.04 + Windows |
+| Phase 1.5 | Plugin runtime | 🚧 Started | see below |
+
+Phase 1.5 so far: plugin discovery from `vault/.nexus/plugins/` with manifest
+validation (working, tested), a WASM module loader, a sidecar JSON-RPC bridge,
+and capability checks for the guest API. Still to do: WASI sandbox with
+preopened dirs, wiring the guest API functions to the vault/index/agent (they
+are stubs today), the socket listener, and the database features
+(properties, relations, rollups, formulas).
 
 ## Quick start
 
@@ -42,7 +63,7 @@ For agent nodes, run [Ollama](https://ollama.com) locally (`ollama serve`,
 | `cargo test --manifest-path src-tauri/Cargo.toml --test plugin_integration` | 2 integration tests (plugin discovery and validation in vaults) |
 | `cargo test --release --manifest-path src-tauri/Cargo.toml --lib perf_ -- --ignored --nocapture` | 10k-file perf checks (spec §9) |
 | `npm test` | Vitest: frontmatter + TipTap wikilink roundtrip |
-| `npm run e2e` | Real Rust backend (`examples/dev_bridge.rs`) + real UI in headless Chromium, milestones 1–7 |
+| `npm run e2e` | Real Rust backend (`examples/dev_bridge.rs`) + real UI in headless Chromium, milestones 1–7 (M8 is backend-only and covered by the Rust tests) |
 | `npm run e2e:prod` | Same against release backend + production bundle; perf targets asserted |
 
 ## Architecture
@@ -104,7 +125,8 @@ implemented yet.
   with vault tools, run logs, git auto-commit, settings, registries, plugin
   manifest schema.
 - Not in Phase 1 (per spec): database properties/relations/rollups/formulas
-  and their views, WASM plugin host, IPC sockets, OS keychain, graph view.
+  and their views, OS keychain, graph view. The WASM plugin host and IPC
+  sockets are Phase 1.5 work in progress (see Status above).
 - Testing gaps: the Tauri shell was smoke-launched under Xvfb on Ubuntu
   24.04 (the target is 26.04). Windows 11 is covered by the CI workflow but
   hasn't been run by hand. Ollama itself isn't in the test environment; its
